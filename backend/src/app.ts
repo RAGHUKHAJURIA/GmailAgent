@@ -28,6 +28,7 @@ export function createApp(config: Config, d: Dependencies) {
     res.setHeader('Cache-Control', 'no-store');
     next();
   });
+  app.get('/', (_req, res) => res.redirect(302, config.FRONTEND_URL));
   app.get('/health', d.controllers.health.live);
   app.get('/ready', d.controllers.health.ready);
   app.get('/openapi.json', (_req, res) => res.json(openapi));
