@@ -14,7 +14,7 @@ flowchart TB
   API --> Approval[Approval service]
   Auth --> OAuth[Google OAuth integration]
   Chat --> Agent[One LangChain agent on LangGraph]
-  Agent --> LLM[OpenAI tool-calling model]
+  Agent --> LLM[Google Gemini tool-calling model]
   Agent --> Reads[Search / message / thread tools]
   Agent --> Propose[propose_email: collect arguments only]
   Propose --> Chat
@@ -40,7 +40,7 @@ flowchart TD
   Services --> Repositories[Repositories: ownership-filtered queries and atomic updates]
   Repositories --> Prisma[Prisma Client / transaction client]
   Prisma --> Database[(PostgreSQL)]
-  Services --> Integrations[Google / Gmail / OpenAI / LangChain]
+  Services --> Integrations[Google / Gmail / Gemini / LangChain]
 ```
 
 - Routes contain no business logic. Controllers use validated bodies and authenticated identity.
@@ -168,7 +168,7 @@ sequenceDiagram
   participant C as ChatService
   participant P as PostgreSQL
   participant A as createAgent
-  participant M as OpenAI
+  participant M as Google Gemini
   participant G as Gmail tools
   U->>C: Natural language query
   C->>P: Check ownership, acquire lease, save unique user message

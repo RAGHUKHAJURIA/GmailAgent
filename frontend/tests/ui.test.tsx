@@ -156,7 +156,7 @@ describe('authentication', () => {
     vi.mocked(get).mockRejectedValue(new Error('Unauthenticated'));
     wrap(<LoginPage />);
     expect(await screen.findByRole('button', { name: 'Connect with Google' })).toBeEnabled();
-    expect(screen.getByText(/processed by OpenAI/)).toBeInTheDocument();
+    expect(screen.getByText(/sent to Google Gemini for AI processing/)).toBeInTheDocument();
   });
   it('restores account from server session', async () => {
     vi.mocked(get).mockResolvedValue({

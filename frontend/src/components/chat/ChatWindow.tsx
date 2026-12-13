@@ -12,10 +12,9 @@ export function ChatWindow({
   suggest: (text: string) => void;
 }) {
   const bottom = useRef<HTMLDivElement>(null);
-  useEffect(
-    () => bottom.current?.scrollIntoView({ behavior: 'smooth' }),
-    [history?.messages.length, busy],
-  );
+  useEffect(() => {
+    bottom.current?.scrollIntoView({ behavior: 'smooth' });
+  }, [history?.messages.length, busy]);
   return (
     <div className="chat-window" aria-live="polite">
       {!history?.messages.length ? (

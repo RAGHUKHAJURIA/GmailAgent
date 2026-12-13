@@ -2,7 +2,7 @@
 
 A modular monolith that reads Gmail and composes plain-text email proposals. Sending requires a separate authenticated **Approve and Send** action on the exact database-backed preview. The LLM has no send tool.
 
-Built for learning and local development with production-oriented safeguards. Live Google/OpenAI verification and deployment security reviews are still required. No real emails were sent during implementation or tests.
+Built for learning and local development with production-oriented safeguards. Live Google/Gemini verification and deployment security reviews are still required. No real emails were sent during implementation or tests.
 
 ## Start here
 
@@ -10,8 +10,17 @@ See [SETUP.md](SETUP.md) for Google Cloud, API keys, environment variables and c
 
 ```powershell
 node scripts/setup-local.mjs
-# Add GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET and OPENAI_API_KEY to backend/.env.
-docker compose up -d
+# Add Google OAuth credentials and GEMINI_API_KEY to backend/.env first.
+docker compose up --build
+```
+
+Open http://localhost:5173. This starts PostgreSQL, applies migrations, then starts the API and built React frontend in Docker. Press `Ctrl+C` to stop the stack. Keep the named PostgreSQL volume by using `docker compose down` (do not add `-v` unless you mean to erase the database). Stop any host-run backend/frontend using ports 8000/5173 first. Google OAuth still uses the exact callback `http://localhost:8000/api/v1/auth/google/callback`.
+
+To run the backend and frontend directly on your machine instead:
+
+```powershell
+node scripts/setup-local.mjs
+docker compose up -d postgres
 npm ci --prefix backend
 npm ci --prefix frontend
 npm run db:generate --prefix backend
@@ -21,7 +30,7 @@ npm run dev --prefix backend
 npm run dev --prefix frontend
 ```
 
-Open http://localhost:5173. Backend: http://localhost:8000. Swagger: http://localhost:8000/docs.
+Frontend: http://localhost:5173. Backend: http://localhost:8000. Swagger: http://localhost:8000/docs.
 
 On the implementation machine, port 5432 was occupied: the ignored local environment files use **5434** for the application database and **5433** for tests. Example files and Compose retain 5432 as the default.
 
@@ -30,7 +39,7 @@ On the implementation machine, port 5432 was occupied: the ignored local environ
 - Google authorization code flow, state bound to the browser, PKCE, nonce and verified OpenID identity.
 - Encrypted per-user OAuth credentials, automatic refresh, opaque hashed server sessions, logout and revocation.
 - Conversational search, read and summarization with official LangChain Gmail tools.
-- Single LangChain `createAgent` runtime using LangGraph and OpenAI; bounded history, results and execution.
+- Single LangChain `createAgent` runtime using LangGraph and Google Gemini; bounded history, results and execution.
 - Exact persisted previews, manual/natural-language revisions, rejection, expiration and atomic approval claims.
 - Responsive React chat, conversation sidebar, accessible email editor, light/dark mode and status notifications.
 - PostgreSQL ownership constraints, versioned drafts, duplicate message protection and interrupted-send recovery.
@@ -38,7 +47,7 @@ On the implementation machine, port 5432 was occupied: the ignored local environ
 
 ## Stack
 
-Node.js 22 LTS, TypeScript strict ESM, Express 5, Prisma 7 with the PostgreSQL driver adapter, PostgreSQL 17, Zod, Google OAuth libraries, LangChain 1, LangGraph 1, OpenAI, React 19, Vite 8, Tailwind 4, TanStack Query, Axios, React Router, Vitest and Supertest. Exact dependency versions are pinned in the two package manifests and lockfiles.
+Node.js 22 LTS, TypeScript strict ESM, Express 5, Prisma 7 with the PostgreSQL driver adapter, PostgreSQL 17, Zod, Google OAuth libraries, LangChain 1, LangGraph 1, Gemini, React 19, Vite 8, Tailwind 4, TanStack Query, Axios, React Router, Vitest and Supertest. Exact dependency versions are pinned in the two package manifests and lockfiles.
 
 ```mermaid
 flowchart LR
@@ -50,7 +59,7 @@ flowchart LR
   P --> DB[(PostgreSQL 17)]
   S --> I[Integration layer]
   I --> A[LangChain createAgent]
-  A --> O[OpenAI]
+  A --> O[Google Gemini]
   A --> Read[Gmail reading tools]
   I --> Send[GmailSendMessage after approval]
   Read --> G[Gmail API]
@@ -105,7 +114,7 @@ npm test --prefix frontend
 npm run build --prefix frontend
 ```
 
-Backend integration tests use a fixed localhost test URL, ignore `DATABASE_URL`, and reset only that dedicated database. Never put real data in it. Google and OpenAI are mocked; the real agent runtime is exercised with mocked model responses.
+Backend integration tests use a fixed localhost test URL, ignore `DATABASE_URL`, and reset only that dedicated database. Never put real data in it. Google and Gemini are mocked; the real agent runtime is exercised with mocked model responses.
 
 ## Try these prompts
 
@@ -120,7 +129,7 @@ Review the complete preview before clicking **Approve and Send**. Typing “send
 
 ## Limitations
 
-- No live OAuth, OpenAI, Gmail read or Gmail send validation without your credentials.
+- No live OAuth, Gemini, Gmail read or Gmail send validation without your credentials.
 - The required `@langchain/community` package is deprecated upstream. Its official Gmail tools remain used, with transport and output wrappers. See the detailed compatibility notes in [ARCHITECTURE.md](ARCHITECTURE.md).
 - Official readers can fail on missing headers or nested/HTML-only MIME content; search omits dates. Missing fields are not invented.
 - One recipient and one pending proposal per conversation; no CC/BCC, attachments, Gmail drafts, label changes or automatic sends.

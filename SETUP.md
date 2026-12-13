@@ -19,7 +19,7 @@ Work in `C:\work\Gmail_Agent` (or your clone directory). Run the commands below 
 node scripts/setup-local.mjs
 ```
 
-This creates `.env`, `backend/.env` and `frontend/.env` only if missing, generates a random local database password, application secret and base64 32-byte encryption key, and keeps existing files. It never creates Google or OpenAI credentials. All actual `.env` files are Git-ignored.
+This creates `.env`, `backend/.env` and `frontend/.env` only if missing, generates a random local database password, application secret and base64 32-byte encryption key, and keeps existing files. It never creates Google or Gemini credentials. All actual `.env` files are Git-ignored.
 
 Alternatively copy the three `.env.example` files to `.env`, then generate your own secrets:
 
@@ -51,14 +51,28 @@ Use the first value for `APP_SECRET_KEY`, the second for `TOKEN_ENCRYPTION_KEY`.
 
 The backend requests offline access and consent. Grant both Gmail permissions. Test-mode authorizations may expire and require reconnecting; see [Google's web-server OAuth documentation](https://developers.google.com/identity/protocols/oauth2/web-server). A Workspace administrator may restrict app access.
 
-## 4. Configure OpenAI
+## 4. Configure Gemini
 
-Create an API key in your OpenAI project with billing/usage limits appropriate for development. Set `OPENAI_API_KEY` in `backend/.env`. `OPENAI_MODEL` defaults to `gpt-4.1-mini`; the chosen model must support tool calling and native JSON-schema structured output. Access and availability depend on your account. Do not put this key in `frontend/.env`.
+Open [Google AI Studio API keys](https://aistudio.google.com/app/apikey), select your Google project or create one, then create/copy a Gemini API key. Add it only to `backend/.env` as `GEMINI_API_KEY=...`. Keep `LLM_PROVIDER=google` and use `GEMINI_MODEL=gemini-4-hydrogen` if that model is available to your API project; otherwise choose a currently available tool-calling model in AI Studio. This app uses LangChain's current `@langchain/google` integration with Google's Interactions API. Do not put the key in `frontend/.env` or paste it into chat/source control. The Gemini API key is separate from the Google OAuth `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`: OAuth connects Gmail; Gemini powers the AI model.
 
 ## 5. Install and initialize PostgreSQL
 
+### Run the whole app in Docker
+
+After creating the environment files and entering Google OAuth credentials and the Gemini API key in `backend/.env`, stop any host-run development servers using ports 8000 or 5173. From the project root:
+
 ```powershell
-docker compose up -d
+docker compose up --build
+```
+
+Compose builds the backend and frontend images, waits for PostgreSQL, applies committed Prisma migrations, and then starts the API and Nginx-hosted React build. Open http://localhost:5173. Swagger is at http://localhost:8000/docs. Google OAuth's authorized redirect URI remains `http://localhost:8000/api/v1/auth/google/callback`.
+
+Use `Ctrl+C` to stop the foreground stack. `docker compose down` removes containers but keeps the named PostgreSQL volume. Do not use `docker compose down -v` unless you intend to delete the local database. To rebuild after code or frontend build-configuration changes, repeat `docker compose up --build`.
+
+To follow the host-based development workflow below, leave the source folders local and start only PostgreSQL in Docker.
+
+```powershell
+docker compose up -d postgres
 docker compose ps
 npm ci
 npm ci --prefix backend
@@ -164,8 +178,11 @@ Recovery changes SENDING operations older than five minutes to UNKNOWN; it never
 | `GOOGLE_CLIENT_ID`           | Google Web Application OAuth client ID                                   |
 | `GOOGLE_CLIENT_SECRET`       | Backend-only OAuth client secret                                         |
 | `GOOGLE_REDIRECT_URI`        | Exact registered server callback URL                                     |
-| `OPENAI_API_KEY`             | Backend-only model key                                                   |
-| `OPENAI_MODEL`               | Tool-calling/native structured-output model, default gpt-4.1-mini        |
+| `LLM_PROVIDER`               | Model provider; `google` by default, optional `openai`                    |
+| `GEMINI_API_KEY`             | Backend-only Gemini API key                                               |
+| `GEMINI_MODEL`               | Gemini model ID; default `gemini-4-hydrogen`                              |
+| `OPENAI_API_KEY`              | Optional backend-only key when `LLM_PROVIDER=openai`                       |
+| `OPENAI_MODEL`                | Optional OpenAI model ID; default `gpt-4.1-mini`                           |
 | `APP_SECRET_KEY`             | At least 32 characters; signs session-bound CSRF tokens                  |
 | `TOKEN_ENCRYPTION_KEY`       | Base64 encoding of exactly 32 random bytes; AES-256-GCM                  |
 | `SESSION_COOKIE_NAME`        | Cookie name, default gmail_agent_session                                 |
@@ -182,6 +199,6 @@ Recovery changes SENDING operations older than five minutes to UNKNOWN; it never
 
 This local implementation is not Google-verified or certified production-ready. `gmail.readonly` is restricted; a public app may require restricted-scope verification and, depending on data handling, a security assessment. Follow the [Gmail scope rules](https://developers.google.com/workspace/gmail/api/auth/scopes), [Google OAuth policies](https://developers.google.com/identity/protocols/oauth2/web-server), and [Workspace API user data policy including Limited Use](https://developers.google.com/workspace/workspace-api-user-data-developer-policy).
 
-Before deployment, establish an accurate privacy policy, explicit user consent, restricted-access support processes, deletion requests, backup retention, incident response, and the required Google reviews. Disclose that user chat, pending draft details and bounded relevant Gmail content are sent to OpenAI for inference. Configure provider retention/data-use settings and contractual terms appropriately; do not use Gmail data for unrelated model training or advertising. Do not represent compliance or verification until the required external reviews have actually completed.
+Before deployment, establish an accurate privacy policy, explicit user consent, restricted-access support processes, deletion requests, backup retention, incident response, and the required Google reviews. Disclose that user chat, pending draft details and bounded relevant Gmail content are sent to Google Gemini for inference. Review Google AI Studio/Gemini API data-use and retention terms for your account and tier; do not use Gmail data for unrelated model training or advertising. Do not represent compliance or verification until the required external reviews have actually completed.
 
 Host frontend/backend on the same site over HTTPS so SameSite=Lax cookies work (for example `app.example.com` and `api.example.com`). Set exact origins and secure cookies, register the production callback, use a secret manager and restrict DB access. Serve `frontend/dist` using a production static host with SPA fallback and security headers. Run the backend under a process manager, monitor safe error codes, and use separate least-privilege runtime/migration DB users. Do not expose Prisma Studio or the development Vite server publicly.

@@ -145,6 +145,6 @@ This returns a **new** pending approval, version 2. Refresh conversation history
 | 429  | `RATE_LIMITED`                                                                                  |
 | 500  | `INTERNAL_ERROR`; safe message, no stack trace                                                  |
 | 502  | `GOOGLE_UNAVAILABLE`, `REVOCATION_FAILED`, `GMAIL_READ_FAILED`, `MODEL_TIMEOUT`, `AGENT_FAILED` |
-| 503  | `OAUTH_NOT_CONFIGURED`, `OPENAI_NOT_CONFIGURED`, `DATABASE_UNAVAILABLE`                         |
+| 503  | `OAUTH_NOT_CONFIGURED`, `GEMINI_NOT_CONFIGURED`, `DATABASE_UNAVAILABLE`                          |
 
 Gmail send transport errors are conservatively recorded as UNKNOWN, with operation `errorCode` such as `GMAIL_SEND_UNCERTAIN`, `UNRECOGNIZED_GMAIL_RESPONSE`, `SEND_OUTCOME_UNKNOWN` or `PROCESS_INTERRUPTED`. A credential failure before invoking the send tool is FAILED. Status flags are part of operation data, not exception HTTP codes.

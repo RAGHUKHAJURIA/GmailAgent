@@ -45,8 +45,9 @@ export function LoginPage() {
         )}
         <p className="privacy">
           We request your profile, Gmail read access and permission to send emails you explicitly
-          approve. Your chat and relevant email content are processed by OpenAI to answer your
-          requests. You can disconnect and delete local conversations at any time.
+          approve. Your chat and relevant email content are sent to Google Gemini for AI
+          processing.
+          You can disconnect and delete local conversations at any time.
         </p>
       </div>
       <footer>Read thoughtfully. Send intentionally.</footer>
