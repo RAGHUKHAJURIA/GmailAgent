@@ -1,0 +1,126 @@
+generator client {
+  provider = "prisma-client"
+  output = "../src/generated/prisma"
+  moduleFormat = "esm"
+}
+datasource db {
+  provider = "postgresql"
+}
+enum Role {
+  USER
+  ASSISTANT
+}
+enum MessageType {
+  TEXT
+  EMAIL_PREVIEW
+  EMAIL_RESULTS
+  STATUS
+  ERROR
+}
+enum ApprovalStatus {
+  PENDING
+  SENDING
+  SENT
+  REJECTED
+  SUPERSEDED
+  EXPIRED
+  FAILED
+  UNKNOWN
+}
+model User {
+  id String @id @default(uuid()) @db.Uuid
+  googleSub String @unique
+  email String
+  fullName String?
+  profilePicture String?
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+  oauth OAuthToken?
+  sessions Session[]
+  conversations Conversation[]
+  approvals EmailApproval[]
+}
+model OAuthToken {
+  id String @id @default(uuid()) @db.Uuid
+  userId String @unique @db.Uuid
+  user User @relation(fields:[userId], references:[id], onDelete:Cascade)
+  connectionId String @unique @default(uuid()) @db.Uuid
+  encryptedAccessToken String
+  encryptedRefreshToken String?
+  tokenExpiresAt DateTime @db.Timestamptz(3)
+  scopes String[]
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+}
+model OAuthState {
+  id String @id @default(uuid()) @db.Uuid
+  stateHash String @unique
+  browserBindingHash String
+  encryptedPkceVerifier String
+  nonce String
+  expiresAt DateTime @db.Timestamptz(3)
+  consumedAt DateTime? @db.Timestamptz(3)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  @@index([expiresAt])
+}
+model Session {
+  id String @id @default(uuid()) @db.Uuid
+  userId String @db.Uuid
+  user User @relation(fields:[userId], references:[id], onDelete:Cascade)
+  tokenHash String @unique
+  expiresAt DateTime @db.Timestamptz(3)
+  revokedAt DateTime? @db.Timestamptz(3)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  @@index([userId,expiresAt])
+}
+model Conversation {
+  id String @id @default(uuid()) @db.Uuid
+  userId String @db.Uuid
+  user User @relation(fields:[userId], references:[id], onDelete:Cascade)
+  title String @default("New conversation")
+  busyUntil DateTime? @db.Timestamptz(3)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+  messages Message[]
+  approvals EmailApproval[]
+  @@unique([id,userId])
+  @@index([userId,updatedAt])
+}
+model Message {
+  id String @id @default(uuid()) @db.Uuid
+  conversationId String @db.Uuid
+  conversation Conversation @relation(fields:[conversationId], references:[id], onDelete:Cascade)
+  clientMessageId String? @db.Uuid
+  role Role
+  messageType MessageType @default(TEXT)
+  content String
+  metadataJson Json?
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  @@unique([conversationId,clientMessageId])
+  @@index([conversationId,createdAt])
+}
+model EmailApproval {
+  id String @id @default(uuid()) @db.Uuid
+  userId String @db.Uuid
+  user User @relation(fields:[userId], references:[id], onDelete:Restrict)
+  conversationId String @db.Uuid
+  conversation Conversation @relation(fields:[conversationId,userId], references:[id,userId], onDelete:Cascade)
+  senderAccountId String @db.Uuid
+  senderEmail String
+  recipientEmail String
+  subject String
+  body String
+  draftVersion Int @default(1)
+  status ApprovalStatus @default(PENDING)
+  supersedesId String? @db.Uuid
+  approvedAt DateTime? @db.Timestamptz(3)
+  rejectedAt DateTime? @db.Timestamptz(3)
+  sentAt DateTime? @db.Timestamptz(3)
+  gmailMessageId String?
+  errorCode String?
+  expiresAt DateTime @db.Timestamptz(3)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+  @@unique([conversationId,draftVersion])
+  @@index([userId,status,expiresAt])
+}

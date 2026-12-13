@@ -1,0 +1,13 @@
+{
+  "name": "gmail-ai-agent",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Gmail reading and approval-gated email composition",
+  "scripts": {
+    "test": "npm test --prefix backend && npm test --prefix frontend",
+    "format": "prettier --write backend/src backend/tests frontend/src frontend/tests scripts *.md"
+  },
+  "devDependencies": {
+    "prettier": "3.10.2"
+  }
+}

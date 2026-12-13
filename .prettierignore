@@ -1,0 +1,7 @@
+node_modules
+dist
+backend/src/generated
+package-lock.json
+backend/package-lock.json
+frontend/package-lock.json
+prisma/migrations
